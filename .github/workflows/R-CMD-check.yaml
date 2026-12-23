@@ -20,14 +20,15 @@ jobs:
       matrix:
         # BiocParallel (needed by DESeq2) in the Bioconductor releases used by these
         # Linux jobs does not compile with BH 1.93, so an older BH is used for them.
+        # A URL is used since the dependency solver rejects "BH@1.90.0-1" for this.
         # The "bh" values can be removed once a fixed BiocParallel is available:
         # https://github.com/Bioconductor/BiocParallel/issues/290
         config:
           - {os: macos-latest,   r: 'release'}
           - {os: windows-latest, r: 'release'}
           - {os: ubuntu-latest,   r: 'devel', http-user-agent: 'release'}
-          - {os: ubuntu-latest,   r: 'release', bh: 'BH@1.90.0-1'}
-          - {os: ubuntu-latest,   r: 'oldrel-1', bh: 'BH@1.90.0-1'}
+          - {os: ubuntu-latest,   r: 'release', bh: 'url::https://cloud.r-project.org/src/contrib/Archive/BH/BH_1.90.0-1.tar.gz'}
+          - {os: ubuntu-latest,   r: 'oldrel-1', bh: 'url::https://cloud.r-project.org/src/contrib/Archive/BH/BH_1.90.0-1.tar.gz'}
 
     env:
       GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
