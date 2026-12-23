@@ -18,12 +18,16 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
+        # BiocParallel (needed by DESeq2) in the Bioconductor releases used by these
+        # Linux jobs does not compile with BH 1.93, so an older BH is used for them.
+        # The "bh" values can be removed once a fixed BiocParallel is available:
+        # https://github.com/Bioconductor/BiocParallel/issues/290
         config:
           - {os: macos-latest,   r: 'release'}
           - {os: windows-latest, r: 'release'}
           - {os: ubuntu-latest,   r: 'devel', http-user-agent: 'release'}
-          - {os: ubuntu-latest,   r: 'release'}
-          - {os: ubuntu-latest,   r: 'oldrel-1'}
+          - {os: ubuntu-latest,   r: 'release', bh: 'BH@1.90.0-1'}
+          - {os: ubuntu-latest,   r: 'oldrel-1', bh: 'BH@1.90.0-1'}
 
     env:
       GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
@@ -54,6 +58,7 @@ jobs:
             any::biomformat
             any::DESeq2
             any::rcmdcheck
+            ${{ matrix.config.bh }}
       - uses: r-lib/actions/check-r-package@v2
         with:
           upload-snapshots: true
