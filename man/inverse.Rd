@@ -9,7 +9,8 @@ inverse(f, interval)
 \arguments{
 \item{f}{(\code{function} with one argument) A function to derive and inverse from}
 
-\item{interval}{(\code{character} of length 2) The range of the value the inverse function can return.}
+\item{interval}{(\code{numeric} of length 2) The range of values the inverse function can return.
+The function must be continuous and either always increase or always decrease in this range.}
 }
 \value{
 (\code{function}) Return the inverse of the function given

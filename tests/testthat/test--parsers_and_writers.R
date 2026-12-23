@@ -110,6 +110,20 @@ test_that("Newick parsing", {
 })
 
 
+test_that("Tip labels are correct when tips are not in numeric order", {
+  tree <- ape::read.tree(text = "((a:1,b:2):1,(c:3,d:4):2,e:5);")
+  for (my_tree in list(tree, ape::root(tree, "d", resolve.root = TRUE), ape::rotate(tree, 7))) {
+    result <- parse_phylo(my_tree)$data$tax_data
+    is_tip <- my_tree$edge[, 2] <= length(my_tree$tip.label)
+    expected <- my_tree$edge.length[is_tip]
+    names(expected) <- my_tree$tip.label[my_tree$edge[is_tip, 2]]
+    observed <- result$edge_length[!is.na(result$tip_label)]
+    names(observed) <- result$tip_label[!is.na(result$tip_label)]
+    expect_equal(observed[sort(names(observed))], expected[sort(names(expected))])
+  }
+})
+
+
 test_that("Parsing the UNITE general release fasta", {
   # Reading
   seq_in_path <- "example_data/unite_general.fa"
@@ -196,6 +210,17 @@ test_that("Parsing/writing the greengenes database", {
   # Delete files used for tests
   file.remove(tax_out_path)
   file.remove(seq_out_path)
+})
+
+
+test_that("Greengenes taxa with quotes and hashes are parsed", {
+  tax_path <- tempfile()
+  on.exit(file.remove(tax_path))
+  writeLines(c("1\tk__Bacteria; p__A'b", "2\tk__Bacteria; p__B", "3\tk__Bacteria; p__C'd",
+               "4\tk__Bacteria; p__D#1; c__E", "5\tk__Bacteria; p__\"F\""), tax_path)
+  result <- parse_greengenes(tax_path)
+  expect_equal(result$data$tax_data$gg_id, as.character(1:5))
+  expect_setequal(result$taxon_names(), c("Bacteria", "A'b", "B", "C'd", "D#1", "E", "\"F\""))
 })
 
 

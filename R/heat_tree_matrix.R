@@ -6,7 +6,9 @@
 #' 
 #' @param obj A \code{\link{taxmap}} object
 #' @param data The name of a table in \code{obj$data} that is the output of 
-#'   \code{\link{compare_groups}} or in the same format.
+#'   \code{\link{compare_groups}} or in the same format. Rows of the matrix are
+#'   \code{treatment_1} and columns are \code{treatment_2}, so the comparisons
+#'   cannot be circular (e.g. A vs B, B vs C, and C vs A).
 #' @param label_small_trees If \code{TRUE} add labels to small trees as well as 
 #'   the key tree. Otherwise, only the key tree will be labeled.
 #' @param key_size The size of the key tree relative to the whole graph. For
@@ -77,9 +79,7 @@ heat_tree_matrix <- function(obj, data, label_small_trees =  FALSE,
   # Make plot layout
   treat_1 <- as.character(diff_table$treatment_1)
   treat_2 <- as.character(diff_table$treatment_2)
-  treatments <- unique(c(treat_1, treat_2))
-  treat_counts <- sort(vapply(treatments, FUN.VALUE = numeric(1), function(x) sum(treat_1 == x)), decreasing = TRUE)
-  treatments <- names(treat_counts)
+  treatments <- order_treatments(treat_1, treat_2)
   combinations <- t(utils::combn(seq_along(treatments), 2))
   layout_matrix <- matrix(rep(NA, (length(treatments))^2), nrow = length(treatments))
   for (index in 1:nrow(combinations)) {
@@ -249,4 +249,39 @@ heat_tree_matrix <- function(obj, data, label_small_trees =  FALSE,
   
   
   return(matrix_plot)
+}
+
+
+#' Order treatments for a matrix of heat trees
+#' 
+#' Order treatments such that the first treatment in each comparison always
+#' comes before the second. This is needed for the row and column labels of the
+#' matrix to match the direction of each comparison.
+#' 
+#' @param treat_1 The first treatment in each comparison
+#' @param treat_2 The second treatment in each comparison
+#' 
+#' @return The unique treatments, in order. When there are multiple valid
+#'   orders, treatments that are most often the first in a comparison come first.
+#' 
+#' @keywords internal
+order_treatments <- function(treat_1, treat_2) {
+  treatments <- unique(c(treat_1, treat_2))
+  treat_counts <- vapply(treatments, FUN.VALUE = numeric(1), function(x) sum(treat_1 == x))
+  remaining <- treatments[order(treat_counts, decreasing = TRUE)]
+  output <- character(0)
+  while (length(remaining) > 0) {
+    # Find treatments that are not second in a comparison with another remaining treatment
+    is_next <- ! remaining %in% treat_2[treat_1 %in% remaining]
+    if (! any(is_next)) {
+      stop(call. = FALSE,
+           'The comparisons between the following treatments are circular or done in both directions:\n',
+           limited_print(prefix = '  ', type = 'silent', remaining),
+           'The direction of these comparisons cannot be shown in a matrix. ',
+           'Reverse one or more of the comparisons, for example with the "combinations" option of `compare_groups`.')
+    }
+    output <- c(output, remaining[is_next][1])
+    remaining <- remaining[remaining != remaining[is_next][1]]
+  }
+  return(output)
 }

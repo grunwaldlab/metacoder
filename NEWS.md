@@ -3,6 +3,15 @@
 ## metacoder 0.3.9.9000 (development version)
 
 * Fixed `heat_tree()` erroring with `The value <x> is not representable as an integer. Invalid value` when using `layout = "davidson-harel"` on a graph with a connected component larger than 1024 nodes. The `fineiter` argument passed to `igraph::layout_with_dh()` must be an integer, but was computed as `max(10, log2(vcount(graph)))`, which is non-integer once `vcount > 1024`. It is now rounded (issue [#362](https://github.com/grunwaldlab/metacoder/issues/362)).
+* Fixed `heat_tree_matrix()` labeling some comparisons in the reverse direction when the direction of comparisons did not match the order of rows and columns, which could happen when the `combinations` option of `compare_groups()` was used. Treatments are now ordered to match the comparisons, and circular comparisons (e.g. A vs B, B vs C, and C vs A), which cannot be shown correctly, cause an error. Plots of the default combinations are not affected.
+* Fixed `parse_phylo()` assigning tip labels to the wrong tips when tips were not in numeric order in the edge list, such as after rerooting or rotating a tree.
+* Fixed `parse_greengenes()` losing or merging rows when taxon names contained quotes or `#`.
+* Fixed `primersearch()` reporting `multiple` as `TRUE` for all amplified taxa if any sequence had multiple amplicons.
+* Fixed `primersearch()` and `primersearch_raw()` not deleting all of their temporary files.
+* Fixed `heat_tree()` ignoring the maximum of `node_size_range` when the minimum was `NA`.
+* Fixed `heat_tree()` using `edge_color_trans` instead of `tree_color_trans` for tree colors.
+* Custom functions can now be used for the transformation options of `heat_tree()` (e.g. `node_size_trans`), as documented.
+* Fixed the size labels between the minimum and maximum in `heat_tree()` legends not matching the plotted sizes when the size transformation was not linear. Plotted sizes have not changed.
 
 ## metacoder 0.3.9
 

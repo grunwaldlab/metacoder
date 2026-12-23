@@ -224,11 +224,13 @@ check_element_length <- function(args) {
 #' Calling with just the function name returns the transformation function
 #' 
 #' @param data (\code{numeric}) Data to transform
-#' @param func (\code{character}) Name of transformation to apply.
+#' @param func (\code{character} or \code{function}) Name of transformation to apply or a custom function.
 #' @param inverse (\code{logical} of length 1) If \code{TRUE}, return the inverse of the selected function.
+#' @param interval (\code{numeric} of length 2) The range of values the inverse of a custom function
+#'   can return. Only used if \code{func} is a function and \code{inverse} is \code{TRUE}.
 #' 
 #' @keywords internal
-transform_data <- function(func = NULL, data = NULL, inverse = FALSE) {
+transform_data <- function(func = NULL, data = NULL, inverse = FALSE, interval = NULL) {
   sign <- function(x) {
     ifelse(x < 0, -1, 1)
   }
@@ -256,16 +258,19 @@ transform_data <- function(func = NULL, data = NULL, inverse = FALSE) {
     return(names(funcs))
   }
   
-  if (inverse) {
-    returned_funcs <- inverse_funcs
+  if (is.function(func)) {
+    # Explicit colors are not transformed, so there is nothing to invert
+    selected_func <- if (inverse && is.numeric(interval)) inverse(func, interval) else func
+  } else if (inverse) {
+    selected_func <- inverse_funcs[[func]]
   } else {
-    returned_funcs <- funcs
+    selected_func <- funcs[[func]]
   }
   
   if (is.null(data)) {
-    return(returned_funcs[[func]])
+    return(selected_func)
   } else if (is.numeric(data)) {
-    return(vapply(X = data, FUN = returned_funcs[[func]], FUN.VALUE = numeric(1)))
+    return(vapply(X = data, FUN = selected_func, FUN.VALUE = numeric(1)))
   } else {
     return(data)
   }

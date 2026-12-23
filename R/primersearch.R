@@ -274,7 +274,7 @@ primersearch_raw <- function(input = NULL, file = NULL, forward, reverse, mismat
   reverse <- name_primer(reverse)
   pair_name <- paste(names(forward), names(reverse), sep = "_")
   primer_path <- tempfile("primersearch_primer_input_", fileext = ".txt")
-  on.exit(file.remove(primer_path))
+  on.exit(file.remove(primer_path), add = TRUE)
   primer_table <- as.data.frame(stringsAsFactors = FALSE,
                                 cbind(pair_name, forward, reverse))
   utils::write.table(primer_table, primer_path,
@@ -282,7 +282,7 @@ primersearch_raw <- function(input = NULL, file = NULL, forward, reverse, mismat
   
   # Run and parse primersearch
   output_path <- run_primersearch(sequence_path, primer_path, mismatch = mismatch)
-  on.exit(file.remove(output_path))
+  on.exit(file.remove(output_path), add = TRUE)
   output <- dplyr::as_tibble(parse_primersearch(output_path))
   
   # Standardize primer regex
@@ -569,7 +569,7 @@ primersearch <- function(obj, seqs, forward, reverse, mismatch = 5, clone = TRUE
     dplyr::count() %>%
     dplyr::mutate(taxon_id = names(sequences)[.data$seq_index],
                   multiple = .data$n > 1)
-  output$data$tax_amp_stats$multiple <- unlist(output$obs_apply(amp_per_seq_data, function(i) any(amp_per_seq_data$multiple)))
+  output$data$tax_amp_stats$multiple <- unlist(output$obs_apply(amp_per_seq_data, function(i) any(amp_per_seq_data$multiple[i])))
   
   # Calculate proportion amplified
   output$data$tax_amp_stats$prop_amplified <- output$data$tax_amp_stats$seq_count / output$data$tax_amp_stats$query_count
