@@ -100,14 +100,14 @@ ncbi_taxon_sample <- function(name = NULL, id = NULL, target_rank,
     
     # Argument parsing -------------------------------------------------------------------------------
     if (!is.null(name)) {
-      result <- taxize::get_uid(name, verbose = verbose, rows = 1) #This needs attention
+      result <- ncbi_retry(taxize::get_uid(name, verbose = verbose, rows = 1)) #This needs attention
       if (is.na(result)) stop(paste0("Could not find taxon ", name))
       id <- result
     }  else {
       id <- as.character(id)
       attr(id, "class") <- "uid"
     }
-    taxon_classification <- taxize::classification(id, db = 'ncbi')[[1]]
+    taxon_classification <- ncbi_retry(taxize::classification(id, db = 'ncbi'))[[1]]
     name <- taxon_classification[nrow(taxon_classification), "name"]
     taxon_level <- factor(taxon_classification[nrow(taxon_classification), "rank"],
                           levels = levels(taxonomy_levels),
@@ -177,7 +177,7 @@ ncbi_taxon_sample <- function(name = NULL, id = NULL, target_rank,
               sep = "")
       # Get children of taxon  - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
       if (!(rank %in% taxonomy_levels) || rank < target_rank) {
-        sub_taxa <- taxize::ncbi_children(id = id)[[1]]
+        sub_taxa <- ncbi_retry(taxize::ncbi_children(id = id))[[1]]
       }
       # Filter by subtaxon count - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
       if (rank %in% taxonomy_levels && rank < target_rank) {
@@ -190,9 +190,12 @@ ncbi_taxon_sample <- function(name = NULL, id = NULL, target_rank,
       # Search for sequences - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -    
       if ((rank %in% taxonomy_levels && rank >= target_rank) || (!is.null(sub_taxa) && nrow(sub_taxa) == 0)) {
         message("Getting sequences for ", name, "\n")
-        result <- traits::ncbi_searcher(id = id, seqrange = seqrange, getrelated = getrelated,
-                                        fuzzy = fuzzy, limit = limit, entrez_query = entrez_query,
-                                        hypothetical = hypothetical, verbose = verbose)
+        result <- ncbi_retry(
+          traits::ncbi_searcher(id = id, seqrange = seqrange, getrelated = getrelated,
+                                fuzzy = fuzzy, limit = limit, entrez_query = entrez_query,
+                                hypothetical = hypothetical, verbose = verbose,
+                                sleep = ncbi_pause())
+        )
       } else {
         child_ranks <- factor(sub_taxa$childtaxa_rank,
                               levels = levels(taxonomy_levels), ordered = TRUE) 
@@ -224,6 +227,57 @@ ncbi_taxon_sample <- function(name = NULL, id = NULL, target_rank,
   colnames(output) <- c("ncbi_name", "seq_length", "gene_desc", "acc_no", "gi_no")  
   
   return(output)
+}
+
+
+#' Time to wait between NCBI requests
+#'
+#' NCBI allows 3 requests per second without an API key and 10 with one. The
+#' values returned are slightly longer than needed to stay under these limits.
+#'
+#' @return (\code{numeric} of length 1) Seconds to wait before each request.
+#'
+#' @keywords internal
+ncbi_pause <- function() {
+  if (nzchar(Sys.getenv("ENTREZ_KEY"))) 0.12 else 0.4
+}
+
+
+#' Retry an NCBI query after temporary failures
+#'
+#' Evaluates an expression that queries NCBI, waiting and trying again if it
+#' fails because of rate limits, server errors, or connection problems. The wait
+#' doubles after each failure. Other errors are not retried.
+#'
+#' @param expr The expression to evaluate.
+#' @param max_tries (\code{numeric} of length 1) The number of times to try.
+#' @param wait (\code{numeric} of length 1) Seconds to wait after the first
+#'   failure.
+#'
+#' @return The result of \code{expr}
+#'
+#' @keywords internal
+ncbi_retry <- function(expr, max_tries = 5, wait = 2) {
+  query <- substitute(expr)
+  env <- parent.frame()
+  # The "'names' attribute" error is what `taxize::ncbi_children` gives when its
+  # request for taxon summaries fails, since it only warns about the failure.
+  temporary <- paste(sep = "|", "HTTP (429|5[0-9]{2})", "rate limit", "too many requests",
+                     "timed? ?out", "timeout", "could not resolve host",
+                     "failed to connect", "couldn't connect", "connection (was )?reset",
+                     "recv failure", "empty reply", "'names' attribute \\[3\\]")
+  for (try_count in seq_len(max_tries)) {
+    result <- tryCatch(list(value = eval(query, env)), error = function(e) e)
+    if (!inherits(result, "error")) {
+      return(result$value)
+    }
+    if (try_count == max_tries || !grepl(temporary, conditionMessage(result), ignore.case = TRUE)) {
+      stop(result)
+    }
+    message("NCBI query failed (", conditionMessage(result), "). Trying again in ", wait, " seconds.")
+    Sys.sleep(wait)
+    wait <- wait * 2
+  }
 }
 
 
