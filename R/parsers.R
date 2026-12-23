@@ -651,7 +651,7 @@ parse_silva_fasta <- function(file = NULL, input = NULL, include_seqs = TRUE) {
 #' @export
 parse_greengenes <- function(tax_file, seq_file = NULL) {
   # Parse taxonomy file
-  tax_data <- utils::read.table(tax_file, sep = "\t")
+  tax_data <- utils::read.table(tax_file, sep = "\t", quote = "", comment.char = "")
   colnames(tax_data) <- c("gg_id", "classification")
   result <- parse_tax_data(tax_data, class_cols = "classification", 
                                  class_sep = "; ",
@@ -709,7 +709,7 @@ parse_phylo  <- function(obj) {
                     FUN.VALUE = logical(1))
   
   tip_label <- rep(NA, nrow(edge_list))
-  tip_label[is_tip] <- obj$tip.label
+  tip_label[is_tip] <- obj$tip.label[as.integer(edge_list$to[is_tip])]
   
   # Build taxmap object
   output <- taxmap()

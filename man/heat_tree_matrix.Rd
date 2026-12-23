@@ -23,7 +23,9 @@ heat_tree_matrix(
 \item{obj}{A \code{\link{taxmap}} object}
 
 \item{data}{The name of a table in \code{obj$data} that is the output of 
-\code{\link{compare_groups}} or in the same format.}
+\code{\link{compare_groups}} or in the same format. Rows of the matrix are
+\code{treatment_1} and columns are \code{treatment_2}, so the comparisons
+cannot be circular (e.g. A vs B, B vs C, and C vs A).}
 
 \item{label_small_trees}{If \code{TRUE} add labels to small trees as well as 
 the key tree. Otherwise, only the key tree will be labeled.}

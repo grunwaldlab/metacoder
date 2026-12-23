@@ -77,3 +77,28 @@ test_that("primersearch works", {
   # expect_equal(ape_result, seqinr_result) # (Current example file has U instead of T and this breaks ape)
   
   })
+
+
+test_that("primersearch identifies taxa with multiple amplicons", {
+  skip_on_cran()
+  skip_if_not(metacoder:::primersearch_is_installed(must_be_installed = FALSE))
+  
+  obj <- parse_tax_data(c("Root;Single", "Root;Double", "Root;None"))
+  test_seqs <- c(seq_1, paste0(seq_1, seq_1), paste(rep("ACCT", 40), collapse = ""))
+  names(test_seqs) <- obj$get_data_taxon_ids("tax_data")
+  obj$data$test_seqs <- test_seqs
+  result <- primersearch(obj, test_seqs, forward = f_primer, reverse = r_primer)
+  multiple <- result$data$tax_amp_stats$multiple
+  names(multiple) <- result$taxon_names()
+  expect_equal(multiple, c(Root = TRUE, Single = FALSE, Double = TRUE, None = FALSE))
+})
+
+
+test_that("primersearch cleans up its temporary files", {
+  skip_on_cran()
+  skip_if_not(metacoder:::primersearch_is_installed(must_be_installed = FALSE))
+  
+  before <- list.files(tempdir())
+  primersearch_raw(seqs, forward = f_primer, reverse = r_primer)
+  expect_equal(setdiff(list.files(tempdir()), before), character(0))
+})

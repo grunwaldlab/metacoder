@@ -9,7 +9,7 @@ make_plot_legend(
   y,
   length,
   width_range,
-  width_trans_range = NULL,
+  width_trans_range = width_stat_range,
   width_stat_range,
   group_prefix,
   tick_size = 0.008,

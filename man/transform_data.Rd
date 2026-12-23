@@ -4,14 +4,17 @@
 \alias{transform_data}
 \title{Transformation functions}
 \usage{
-transform_data(func = NULL, data = NULL, inverse = FALSE)
+transform_data(func = NULL, data = NULL, inverse = FALSE, interval = NULL)
 }
 \arguments{
-\item{func}{(\code{character}) Name of transformation to apply.}
+\item{func}{(\code{character} or \code{function}) Name of transformation to apply or a custom function.}
 
 \item{data}{(\code{numeric}) Data to transform}
 
 \item{inverse}{(\code{logical} of length 1) If \code{TRUE}, return the inverse of the selected function.}
+
+\item{interval}{(\code{numeric} of length 2) The range of values the inverse of a custom function
+can return. Only used if \code{func} is a function and \code{inverse} is \code{TRUE}.}
 }
 \description{
 Functions used by plotting functions to transform data.

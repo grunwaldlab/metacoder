@@ -26,7 +26,7 @@
 #' @param hide_color (\code{logical} of length 1) If \code{TRUE} hide color axis
 #' @param axis_label_size (\code{numeric} of length 1) 
 #' @keywords internal 
-make_plot_legend <- function(x, y, length, width_range, width_trans_range = NULL, width_stat_range, group_prefix,
+make_plot_legend <- function(x, y, length, width_range, width_trans_range = width_stat_range, width_stat_range, group_prefix,
                              tick_size = .008, width_stat_trans = function(x) {x},
                              width_title = "Size", width_sig_fig = 3,
                              color_range, color_trans_range = NULL, color_stat_range, color_stat_trans = function(x) {x},
@@ -125,7 +125,7 @@ make_plot_legend <- function(x, y, length, width_range, width_trans_range = NULL
   
   # Size axis labels -------------------------------------------------------------------------------
   if (!hide_size) {
-    label_tick_text <- scale_undo_trans(label_point_y, width_stat_range, width_stat_trans)
+    label_tick_text <- scale_undo_trans(rescale(label_point_y, to = width_trans_range), width_stat_range, width_stat_trans)
     label_data <- rbind(label_data, 
                         data.frame(stringsAsFactors = FALSE, 
                                    label = format_label(label_tick_text, digits = width_sig_fig),
@@ -255,17 +255,32 @@ scale_bar_coords <- function(x1, x2, y1, y2, color, group) {
 #' http://stackoverflow.com/questions/10081479/solving-for-the-inverse-of-a-function-in-r
 #' 
 #' @param f (\code{function} with one argument) A function to derive and inverse from
-#' @param interval (\code{character} of length 2) The range of the value the inverse function can return.
+#' @param interval (\code{numeric} of length 2) The range of values the inverse function can return.
+#'   The function must be continuous and either always increase or always decrease in this range.
 #' 
 #' @return (\code{function}) Return the inverse of the function given
 #' 
 #' @keywords internal
 inverse = function (f, interval) {
-  interval <- c(interval[1] - .001, interval[2] + .001) # ensures that min < max
+  interval <- range(interval)
+  limits <- vapply(interval, f, numeric(1))
   function (y) {
     process_one <- function(one_y) {
-      stats::uniroot((function (x) f(x) - one_y), interval = interval, extendInt = "yes")[1]
+      if (! is.finite(one_y) || ! all(is.finite(limits))) {
+        return(NA_real_)
+      }
+      # Values at or beyond the limits do not need to be searched for
+      at_limit <- if (limits[1] <= limits[2]) {
+        c(one_y <= limits[1], one_y >= limits[2])
+      } else {
+        c(one_y >= limits[1], one_y <= limits[2])
+      }
+      if (any(at_limit)) {
+        return(interval[at_limit][1])
+      }
+      stats::uniroot(function (x) f(x) - one_y, interval = interval,
+                     tol = diff(interval) * 1e-8)$root
     }
-    unname(unlist(lapply(y, process_one)))
+    vapply(y, process_one, numeric(1), USE.NAMES = FALSE)
   }
 }

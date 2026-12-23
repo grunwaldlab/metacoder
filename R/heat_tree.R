@@ -26,7 +26,8 @@ heat_tree.Taxmap <- function(.input, ...) {
   
   # Check for common mistakes
   # func_not_vars <- c("taxon_name", "taxon_rank")
-  invalid_input <- vapply(arguments, is.function, logical(1))
+  invalid_input <- vapply(arguments, is.function, logical(1)) &
+    ! grepl("_trans$", names(arguments)) # custom transformation functions are allowed
   if (any(invalid_input)) {
     stop(paste0("Function given to parameter '", names(invalid_input)[invalid_input][1], "'",
                 " Did you use taxon_name/taxon_rank instead of taxon_names/taxon_ranks perhaps?"))
@@ -630,14 +631,14 @@ heat_tree.default <- function(taxon_id, supertaxon_id,
   row.names(data) <- data$tid_user
   
   #| #### Apply statistic transformations =========================================================
-  trans_key <- c(vs_user = node_size_trans, es_user = edge_size_trans, #ts_user = tree_size_trans,
+  trans_key <- list(vs_user = node_size_trans, es_user = edge_size_trans, #ts_user = tree_size_trans,
                  vls_user = node_label_size_trans, els_user = edge_label_size_trans,  tls_user = tree_label_size_trans,
-                 vc_user = node_color_trans, ec_user = edge_color_trans, tc_user = edge_color_trans,
+                 vc_user = node_color_trans, ec_user = edge_color_trans, tc_user = tree_color_trans,
                  vlc_user = node_label_color_trans, elc_user = edge_label_color_trans, tlc_user = tree_label_color_trans)
   transformed_names <- gsub(pattern = "_user$", x = names(trans_key), replacement = "_trans")
   apply_trans <- function(col_name) {
     if (is.numeric(data[ , col_name])) { 
-      transform_data(trans_key[col_name], data[ , col_name]) # if numbers are supplied
+      transform_data(trans_key[[col_name]], data[ , col_name]) # if numbers are supplied
     } else {
       data[ , col_name] # if colors are defined explicitly, then no transformation is done
     }
@@ -752,7 +753,8 @@ heat_tree.default <- function(taxon_id, supertaxon_id,
     if (is.na(node_size_range[2])) { # if maximum node size not set
       max_range <- c(min_range[1], square_side_length / 5)
     } else {
-      max_range <- c(node_size_range[2], 2) * square_side_length
+      max_range <- rep(node_size_range[2], 2) * square_side_length
+      min_range <- pmin(min_range, max_range) # the minimum cannot be more than the maximum
     }
     if (! is.na(node_size_range[1]) && ! is.na(node_size_range[2])) {
       vsr_plot <- node_size_range * square_side_length
@@ -1090,16 +1092,18 @@ heat_tree.default <- function(taxon_id, supertaxon_id,
                                       y = min(element_data$y) * 0.9, 
                                       length = legend_length, 
                                       width_range = vsr_plot * 2, 
-                                      width_trans_range = range(data$vs_trans) * 2,
+                                      width_trans_range = node_size_interval_trans,
                                       width_stat_range =  node_size_interval,
                                       width_sig_fig = node_size_digits,
                                       group_prefix = "node_legend",
-                                      width_stat_trans = transform_data(func = node_size_trans, inverse = TRUE),
+                                      width_stat_trans = transform_data(func = node_size_trans, inverse = TRUE,
+                                                                       interval = node_size_interval),
                                       color_range = node_color_range,
                                       color_trans_range = node_color_interval_trans,
                                       color_stat_range = node_color_interval, 
                                       color_sig_fig = node_color_digits,
-                                      color_stat_trans =  transform_data(func = node_color_trans, inverse = TRUE),
+                                      color_stat_trans =  transform_data(func = node_color_trans, inverse = TRUE,
+                                                                       interval = node_color_interval),
                                       title = node_legend_title,
                                       color_axis_label = node_color_axis_label,
                                       size_axis_label = node_size_axis_label,
@@ -1120,16 +1124,18 @@ heat_tree.default <- function(taxon_id, supertaxon_id,
                                       y = max(element_data$y) - legend_length * 1.3, 
                                       length = legend_length, 
                                       width_range = esr_plot * 2, 
-                                      width_trans_range = range(data$vs_trans) * 2,
+                                      width_trans_range = edge_size_interval_trans,
                                       width_stat_range =  edge_size_interval,
                                       width_sig_fig = edge_size_digits,
                                       group_prefix = "edge_legend",
-                                      width_stat_trans = transform_data(func = edge_size_trans, inverse = TRUE),
+                                      width_stat_trans = transform_data(func = edge_size_trans, inverse = TRUE,
+                                                                       interval = edge_size_interval),
                                       color_range = edge_color_range,
                                       color_trans_range = edge_color_interval_trans,
                                       color_stat_range = edge_color_interval, 
                                       color_sig_fig = edge_color_digits,
-                                      color_stat_trans =  transform_data(func = edge_color_trans, inverse = TRUE),
+                                      color_stat_trans =  transform_data(func = edge_color_trans, inverse = TRUE,
+                                                                       interval = edge_color_interval),
                                       title = edge_legend_title,
                                       color_axis_label = edge_color_axis_label,
                                       size_axis_label = edge_size_axis_label,
