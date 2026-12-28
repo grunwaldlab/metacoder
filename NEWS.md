@@ -22,11 +22,11 @@
 * Added `calc_diff_abund_deseq2` function to use DESeq2 to produce output like `compare_group` useful for `heat_tree_matrix`
 * Fixed error with `primersearch` and `primersearch_raw` when there is a single match to a single query (issue [#326](https://github.com/grunwaldlab/metacoder/issues/326))
 * Fixed `Error in grid.Call.graphics(C_setviewport, vp, TRUE) : non-finite location and/or size for viewport` when using `heat_tree_matrix` with only a single comparison. Now a single differential heat tree is made instead of a matrix [#328](https://github.com/grunwaldlab/metacoder/issues/328)).
-* Replace use of depreciated `n_extra` in `print`.
+* Replace use of deprecated `n_extra` in `print`.
 
 ## metacoder 0.3.5 
 
-* Replaced depreciated `as.tbl` function from `dplyr`'
+* Replaced deprecated `as.tbl` function from `dplyr`'
 * Added `node_legend_title` and `edge_legend_title` options to `heat_tree` to specify the title for each legend.
 * Added options to `heat_tree` to set the number of significant figures used for the numbers in the legend.
 * Reintegrated the functionality of the `taxa` package in order to prepare for releasing a rewritten version of taxa.
@@ -173,7 +173,7 @@
 * `heat_tree`: Fixed bug when color is set explicitly (e.g. "grey") instead of raw numbers and the legend is not removed. Now a mixure of raw numbers and color names can be used. 
 * Fixed bugs caused by dplyr version update
 * Fixed bug in `heat_tree` that made values not in the input taxmap object not associate with the right taxa. See [this post](https://groups.google.com/d/msgid/metacoder-discussions/c9d8ecc2-1efa-4baf-946e-0f105575da2e%40googlegroups.com).
-* `extract_taxonomy`: Fixed an error that occured when not all inputs could be classified and sequences were supplied
+* `extract_taxonomy`: Fixed an error that occurred when not all inputs could be classified and sequences were supplied
 * Fixed bug in `primersearch` that cased the wrong primer sequence to be returned when primers match in the reverse direction
 * Fixed a bug in `parse_mothur_summary` where "unclassified" had got changed to "untaxmap" during a search and replace
 * Fixed outdated example code for `extract_taxonomy`
